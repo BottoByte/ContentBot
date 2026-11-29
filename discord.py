@@ -12,26 +12,21 @@ import urllib.request
 # Configuration
 # ---------------------------------------------------------------------------
 
-DISCORD_WEBHOOKS = {
-    "reddit":  os.getenv("DISCORD_WEBHOOK_REDDIT"),
-    "youtube": os.getenv("DISCORD_WEBHOOK_YOUTUBE"),
-}
-
 USER_AGENT = "DiscordBot (https://github.com/YOUR_USERNAME/YOUR_REPOSITORY, 1.0)"
 
 # ---------------------------------------------------------------------------
 # Internal helpers
 # ---------------------------------------------------------------------------
 
-def _resolve_targets(target: str | None) -> list[tuple[str, str]]:
+def _resolve_targets(target: str | None, config) -> list[tuple[str, str]]:
     """Return [(name, url), ...] for the requested target(s), skipping unset env vars."""
     if target is not None:
-        if target not in DISCORD_WEBHOOKS:
+        if target not in config.DISCORD_WEBHOOKS:
             raise ValueError(f"Unknown webhook target: {target!r}")
-        url = DISCORD_WEBHOOKS[target]
+        url = config.DISCORD_WEBHOOKS[target]
         return [(target, url)] if url else []
 
-    return [(name, url) for name, url in DISCORD_WEBHOOKS.items() if url]
+    return [(name, url) for name, url in config.DISCORD_WEBHOOKS.items() if url]
 
 def _build_multipart(fields: dict, filename: str, file_bytes: bytes,
                      content_type: str = "application/json") -> tuple[str, bytes]:
@@ -60,9 +55,11 @@ def _build_multipart(fields: dict, filename: str, file_bytes: bytes,
 # Public API
 # ---------------------------------------------------------------------------
 
-def discord_request(payload: dict, target: str | None = None,
+def discord_request(config,
+                    payload: dict, target: str | None = None,
                     file_bytes: bytes | None = None,
-                    filename: str = "data.json") -> None:
+                    filename: str = "data.json",
+                    ) -> None:
     """
     POST `payload` to one or all configured Discord webhooks.
 
@@ -73,7 +70,7 @@ def discord_request(payload: dict, target: str | None = None,
     Raises only if *every* targeted webhook fails, so one dead channel
     doesn't starve the others.
     """
-    urls = _resolve_targets(target)
+    urls = _resolve_targets(target, config)
     if not urls:
         raise ValueError(
             "No Discord webhook URLs configured. "
@@ -120,14 +117,14 @@ def discord_send_file(payload: dict, filename: str, data,
     file_bytes = json.dumps(data, indent=2, default=str).encode("utf-8")
     discord_request(payload, target=target, file_bytes=file_bytes, filename=filename)
 
-def test_discord_connection() -> bool:
+def test_discord_connection(config) -> bool:
     """Smoke-test every configured webhook independently. Returns True on all-OK."""
     print("\n🚀 Testing Discord connection...")
 
     payload = {"content", "✅ Feed Finder is connected and running!"}
     
-    configured = [name for name, url in DISCORD_WEBHOOKS.items() if url]
-    missing    = [name for name, url in DISCORD_WEBHOOKS.items() if not url]
+    configured = [name for name, url in config.DISCORD_WEBHOOKS.items() if url]
+    missing    = [name for name, url in config.DISCORD_WEBHOOKS.items() if not url]
     
     if missing:
         print(f"⚠️  Skipping (env var not set): {', '.join(missing)}")
@@ -139,7 +136,7 @@ def test_discord_connection() -> bool:
     for name in configured:
         try:
             print(f"→ Testing {name}...")
-            discord_request(payload, target=name)
+            discord_request(config, payload, target=name)
         except Exception as e:
             failures += 1
             print(f"❌ {name} failed: {e}")

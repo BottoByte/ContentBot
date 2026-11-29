@@ -16,7 +16,11 @@ def _list(name, default):
     return [x.strip() for x in raw.split(",") if x.strip()]
 
 DEBUG = _bool("DEBUG", False)
-YOUTUTBE_API_KEY = os.getenv("YOUTUBE_API_KEY")
+YOUTUBE_API_KEY = os.getenv("YOUTUBE_API_KEY")
+DISCORD_WEBHOOKS = {
+    "reddit":  os.getenv("DISCORD_WEBHOOK_REDDIT"),
+    "youtube": os.getenv("DISCORD_WEBHOOK_YOUTUBE"),
+}
 
 MIN_VIEWS        = _int("MIN_VIEWS", 100_000)
 MIN_LIKE_RATIO   = _float("MIN_LIKE_RATIO", 0.05)

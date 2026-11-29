@@ -167,7 +167,7 @@ if __name__ == "__main__":
     results = []
     warnings = []
     
-    test_discord_connection()
+    test_discord_connection(config)
 
     check_youtube_shorts(results, warnings, config)
     #check_reddit_rss(results)
