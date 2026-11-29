@@ -75,16 +75,22 @@ def _build_search_url(niche, published_after, duration, config):
 
 
 def _fetch_video_details(ids, api_key):
-    if not ids:
-        return {}
-    url = (
-        "https://www.googleapis.com/youtube/v3/videos"
-        "?part=statistics,contentDetails"
-        f"&id={','.join(ids[:50])}"
-        f"&key={api_key}"
-    )
-    data = get_json(url) or {}
-    return {item["id"]: item for item in data.get("items", [])}
+    """Fetch details for any number of IDs, 50 per call."""
+    result = {}
+    id_list = list(ids)
+    
+    for i in range(0, len(id_list), 50):
+        chunk = id_list[i:i + 50]
+        url = (
+            "https://www.googleapis.com/youtube/v3/videos"
+            "?part=snippet,statistics,contentDetails"
+            f"&id={','.join(chunk)}"
+            f"&key={api_key}"
+        )
+        data = get_json(url) or {}
+        for item in data.get("items", []):
+            result[item["id"]] = item
+    return result
 
 def check_youtube(results, warnings, config):
     """config: an object with the same attrs as config.py (duck-typed)."""
