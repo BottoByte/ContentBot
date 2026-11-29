@@ -31,10 +31,31 @@ def _fetch_rss(url: str, timeout=25, retries=1) -> tuple[bytes, int]:
                 return resp.read(), resp.status
         except urllib.error.HTTPError as e:
             if e.code == 429 and attempt < retries:
-                time.sleep(5)
+                retry_after = e.headers.get("Retry-After", "")
+                wait = int(retry_after) if retry_after.isdigit() else 5 * (attempt + 1)
+                print(f"   429 — waiting {wait}s (retry {attempt + 1}/{retries})")
+                time.sleep(wait)
                 continue
             raise
-
+        
+def _fetch_with_fallback(sub: str, window: str) -> tuple[bytes, int]:
+    """Try www first, then old.reddit.com. 404 short-circuits (same on both)."""
+    last_err = None
+    for host in ("www.reddit.com", "old.reddit.com"):
+        url = f"https://{host}/r/{sub}/top/.rss?t={window}"
+        try:
+            return _fetch_rss(url)
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                raise                        # not a host problem; don't retry
+            print(f"   {host} failed ({e.code}); trying old.reddit.com...")
+            last_err = e
+        except urllib.error.URLError as e:
+            print(f"   {host} connection error: {e.reason}")
+            last_err = e
+    if last_err:
+        raise last_err
+    raise RuntimeError("unreachable")
 
 def check_reddit(results, warnings, config):
     print("\n--- Checking Reddit ---")
@@ -55,19 +76,22 @@ def check_reddit(results, warnings, config):
         print(f"\nSearching r/{sub} (top of {window})...")
 
         try:
-            raw, status = _fetch_rss(url)
+            raw, status = _fetch_with_fallback(sub, window)
             print(f"Reddit HTTP {status} — {len(raw):,} bytes")
         except urllib.error.HTTPError as e:
             print(f"❌ r/{sub}: HTTP {e.code}")
             warnings.append(f"Reddit r/{sub} HTTP {e.code}")
+            time.sleep(3)
             continue
         except urllib.error.URLError as e:
             print(f"❌ r/{sub} connection error: {e.reason}")
             warnings.append(f"Reddit r/{sub} connection error: {e.reason}")
+            time.sleep(3)
             continue
         except Exception as e:
             print(f"❌ r/{sub}: {e}")
             warnings.append(f"Reddit r/{sub} failed: {e}")
+            time.sleep(3)
             continue
 
         feed = feedparser.parse(raw)
