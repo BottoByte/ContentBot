@@ -122,7 +122,7 @@ def test_discord_connection(config) -> bool:
     """Smoke-test every configured webhook independently. Returns True on all-OK."""
     print("\n🚀 Testing Discord connection...")
 
-    payload = {"content", "✅ Feed Finder is connected and running!"}
+    payload = {"content": "✅ Feed Finder is connected and running!"}
     
     configured = [name for name, url in config.DISCORD_WEBHOOKS.items() if url]
     missing    = [name for name, url in config.DISCORD_WEBHOOKS.items() if not url]

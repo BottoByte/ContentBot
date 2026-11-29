@@ -15,3 +15,14 @@ def add_result(results, title, url, source, metrics):
         "source": source, 
         "metrics": metrics
     })
+    
+def _find_sets(obj, path="$"):
+    """Yield paths of any sets inside obj."""
+    if isinstance(obj, set):
+        yield f"{path} = {obj!r}"
+    elif isinstance(obj, dict):
+        for k, v in obj.items():
+            yield from _find_sets(v, f"{path}.{k}")
+    elif isinstance(obj, (list, tuple)):
+        for i, v in enumerate(obj):
+            yield from _find_sets(v, f"{path}[{i}]")
