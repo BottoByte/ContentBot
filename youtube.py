@@ -1,10 +1,11 @@
-import re
+import re, html
 import urllib.parse
 from datetime import datetime, timedelta, timezone
 
 from common import get_json, add_result
 
 _ISO_DURATION = re.compile(r"PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?")
+MAX_SHORT_SECONDS = 180
 
 def _parse_iso_duration(s: str) -> int:
     m = _ISO_DURATION.match(s or "")
@@ -87,7 +88,7 @@ def check_youtube_shorts(results, warnings, config):
             continue
         
         for vid, item in by_id.items():
-            title = item["snippet"]["title"]
+            title = html.unescape(item["snippet"]["title"])
             video_url = f"https://www.youtube.com/watch?v={vid}"
             detail = details.get(vid)
             if not detail:
@@ -97,7 +98,7 @@ def check_youtube_shorts(results, warnings, config):
             duration_s = _parse_iso_duration(
                 detail.get("contentDetails", {}).get("duration", "")
             )
-            if duration_s > 60:
+            if duration_s > MAX_SHORT_SECONDS:
                 if config.DEBUG: print(f"⏭  Not a Short ({duration_s}s): {title}")
                 continue
             
@@ -124,5 +125,5 @@ def check_youtube_shorts(results, warnings, config):
             elif config.DEBUG:
                 reasons = []
                 if not views_ok:      reasons.append("Not enough views")
-                if not engagement_ok: reasons.append("Low engagement")
-                print("❌ Skipped: " + ", ".join(reasons))
+                if not engagement_ok: reasons.append(f"Low engagement ({like_ratio:.2%})")
+                print(f"❌ Skipped [{title[:40]}]: " + ", ".join(reasons))

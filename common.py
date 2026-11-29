@@ -9,6 +9,8 @@ def get_json(url: str, timeout: int = 30) -> dict:
 
 
 def add_result(results, title, url, source, metrics):
+    if any(r["url"] == url for r in results):
+        return
     results.append({
         "title": title, 
         "url": url, 

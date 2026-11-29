@@ -24,6 +24,8 @@ DISCORD_WEBHOOKS = {
 
 MIN_VIEWS        = _int("MIN_VIEWS", 100_000)
 MIN_LIKE_RATIO   = _float("MIN_LIKE_RATIO", 0.05)
+MAX_SHORT_SECONDS = _int("MAX_SHORT_SECONDS", 180)
+
 DAYS_LOOKBACK    = _int("DAYS_LOOKBACK", 7)
 NICHES           = _list("NICHES", ["gaming", "tech", "finance"])
 
