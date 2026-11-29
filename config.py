@@ -69,5 +69,5 @@ REDDIT_KEYWORDS    = _list("REDDIT_KEYWORDS", [
 REDDIT_SORT         = _resolve("REDDIT_SORT", "top")      # hot / new / top / rising
 REDDIT_TIME_WINDOW  = _resolve("REDDIT_TIME_WINDOW", "week")
 REDDIT_LIMIT        = _int("REDDIT_LIMIT", 100)
-REDDIT_MIN_SCORE    = _int("REDDIT_MIN_SCORE", 5000)
+REDDIT_MIN_SCORE    = _int("REDDIT_MIN_SCORE", 200)
 REDDIT_ALLOW_NSFW   = _bool("REDDIT_ALLOW_NSFW", False)

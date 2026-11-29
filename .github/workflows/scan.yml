@@ -17,6 +17,9 @@ on:
       require_like_count:
         description: "1 = drop videos with hidden likes (blank = repo default)"
         default: ""
+      reddit_min_score:
+        description: "Minimum upvotes of post"
+        default: ""
       debug:
         description: "1 = verbose logging"
         default: ""
@@ -40,12 +43,12 @@ jobs:
           restore-keys: viral-scanner-state-
       - name: Run scanner
         env:
-          DISCORD_WEBHOOK_REDDIT:  ${{ secrets.DISCORD_WEBHOOK_REDDIT }}
+          DISCORD_WEBHOOK_REDDIT: ${{ secrets.DISCORD_WEBHOOK_REDDIT }}
           DISCORD_WEBHOOK_YOUTUBE: ${{ secrets.DISCORD_WEBHOOK_YOUTUBE }}
-          YOUTUBE_API_KEY:         ${{ secrets.YOUTUBE_API_KEY }}
-          REDDIT_CLIENT_ID:        ${{ secrets.REDDIT_CLIENT_ID }}
-          REDDIT_CLIENT_SECRET:    ${{ secrets.REDDIT_CLIENT_SECRET }}
-          REDDIT_USER_AGENT:       ${{ secrets.REDDIT_USER_AGENT }}
-          INPUTS_JSON:             ${{ toJSON(inputs) }}
-          VARS_JSON:               ${{ toJSON(vars) }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          REDDIT_CLIENT_ID: ${{ secrets.REDDIT_CLIENT_ID }}
+          REDDIT_CLIENT_SECRET: ${{ secrets.REDDIT_CLIENT_SECRET }}
+          REDDIT_USER_AGENT: ${{ secrets.REDDIT_USER_AGENT }}
+          INPUTS_JSON: ${{ toJSON(inputs) }}
+          VARS_JSON: ${{ toJSON(vars) }}
         run: python finder.py
