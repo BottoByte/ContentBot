@@ -15,7 +15,7 @@ def _list(name, default):
         return list(default)
     return [x.strip() for x in raw.split(",") if x.strip()]
 
-DEBUG = _bool("DEBUG", False)
+DEBUG = _bool("DEBUG", True)
 YOUTUBE_API_KEY = os.getenv("YOUTUBE_API_KEY")
 DISCORD_WEBHOOKS = {
     "reddit":  os.getenv("DISCORD_WEBHOOK_REDDIT"),

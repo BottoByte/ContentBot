@@ -4,6 +4,31 @@ on:
   schedule:
     - cron: "0 */6 * * *"
   workflow_dispatch:
+    inputs:
+      niches:
+        description: "Comma-separated niches (blank = repo default)"
+        required: false
+        default: ""
+      min_views:
+        description: "Minimum view count"
+        required: false
+        default: ""
+      min_like_ratio:
+        description: "Minimum like ratio 0–1 (e.g. 0.05)"
+        required: false
+        default: ""
+      days_lookback:
+        description: "Days to look back"
+        required: false
+        default: ""
+      allow_hidden_likes:
+        description: "Include videos with hidden like counts (1/0)"
+        required: false
+        default: ""
+      debug:
+        description: "Verbose logging (1/0)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -34,7 +59,16 @@ jobs:
 
       - name: Run scanner
         env:
-          DISCORD_WEBHOOK_REDDIT: ${{ secrets.DISCORD_WEBHOOK_REDDIT }}
+           # --- credentials (secrets) ---
+          DISCORD_WEBHOOK_REDDIT:  ${{ secrets.DISCORD_WEBHOOK_REDDIT }}
           DISCORD_WEBHOOK_YOUTUBE: ${{ secrets.DISCORD_WEBHOOK_YOUTUBE }}
-          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          YOUTUBE_API_KEY:         ${{ secrets.YOUTUBE_API_KEY }}
+
+           # --- tunables: input → repo variable → code default ---
+          NICHES:             ${{ inputs.niches             || vars.NICHES }}
+          MIN_VIEWS:          ${{ inputs.min_views          || vars.MIN_VIEWS          || '100000' }}
+          MIN_LIKE_RATIO:     ${{ inputs.min_like_ratio     || vars.MIN_LIKE_RATIO     || '0.05'   }}
+          DAYS_LOOKBACK:      ${{ inputs.days_lookback      || vars.DAYS_LOOKBACK      || '7'      }}
+          ALLOW_HIDDEN_LIKES: ${{ inputs.allow_hidden_likes || vars.ALLOW_HIDDEN_LIKES || '0'      }}
+          DEBUG:              ${{ inputs.debug              || vars.DEBUG              || '0'      }}
         run: python finder.py
