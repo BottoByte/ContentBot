@@ -8,8 +8,6 @@ _ISO_DURATION = re.compile(r"PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?")
 
 KIND_LABELS = {"short": "Short", "medium": "Video", "long": "Long-form"}
 
-MAX_SHORT_SECONDS = 180
-
 def _parse_iso_duration(s: str) -> int:
     m = _ISO_DURATION.match(s or "")
     if not m:
@@ -174,27 +172,42 @@ def check_youtube(results, warnings, config):
             stats = detail.get("statistics", {})
             views = int(stats.get("viewCount", 0) or 0)
 
-            if "likeCount" in stats:
-                likes = int(stats["likeCount"])
+            likes_raw = stats.get("likeCount")
+            like_ratio = None
+
+            if likes_raw is not None:
+                likes = int(likes_raw)
                 like_ratio = likes / views if views else 0.0
-                metrics = f"Views: {views:,} | Likes: {likes:,} | Ratio: {like_ratio:.2%}"
-            elif config.REQUIRE_LIKE_COUNT:
-                if config.DEBUG: print(f"⚠️ Like count required but unavailable: {title}")
-                continue
+                like_metrics = f"Likes: {likes:,} | Ratio: {like_ratio:.2%}"
+
             else:
-                like_ratio = None
-                like_metrics = f"Views: {views:,} | Likes: hidden"
-            
+                if config.REQUIRE_LIKE_COUNT:
+                    if config.DEBUG:
+                        print(f"⚠️ Like count required but unavailable: {title}")
+                    continue
+
+                like_metrics = "Likes: hidden"
+
             views_ok = views >= config.MIN_VIEWS
-            engagement_ok = like_ratio is None or like_ratio >= config.MIN_LIKE_RATIO
+            engagement_ok = (
+                like_ratio is None or like_ratio >= config.MIN_LIKE_RATIO
+            )
 
             if views_ok and engagement_ok:
                 metrics = f"{KIND_LABELS[kind]} | Views: {views:,} | {like_metrics}"
                 add_result(results, title, video_url, KIND_LABELS[kind], metrics)
                 seen_ids.add(vid)
-                if config.DEBUG: print(f"✅ PASSED [{KIND_LABELS[kind]}]")
+
+                if config.DEBUG:
+                    print(f"✅ PASSED [{KIND_LABELS[kind]}]")
+
             elif config.DEBUG:
                 reasons = []
-                if not views_ok:      reasons.append(f"views {views:,}")
-                if not engagement_ok: reasons.append(f"ratio {like_ratio:.2%}")
+
+                if not views_ok:
+                    reasons.append(f"views {views:,}")
+
+                if not engagement_ok:
+                    reasons.append(f"ratio {like_ratio:.2%}")
+
                 print(f"❌ Skipped [{title[:40]}]: " + ", ".join(reasons))
