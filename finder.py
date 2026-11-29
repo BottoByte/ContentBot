@@ -8,7 +8,7 @@ import urllib.error
 import feedparser
 
 from datetime import datetime, timedelta, timezone
-from discord import discord_request, discord_send_file
+from discord import discord_request, discord_send_file, test_discord_connection
 
 # ---------------- CONFIGURATION ----------------
 
