@@ -16,24 +16,58 @@ def send_to_discord(title, url, source, metrics):
     payload = {
         "embeds": [{
             "title": f"🔥 {title}",
-            "description": f"Source: {source}\nMetrics: {metrics}\n[Watch Here]({url})",
+            "description": (
+                f"Source: {source}\n"
+                f"Metrics: {metrics}\n"
+                f"[Watch Here]({url})"
+            ),
             "color": 3066993,
-            "timestamp": datetime.utcnow().isoformat()
+            "timestamp": datetime.utcnow().isoformat() + "Z"
         }]
     }
-    req = urllib.request.Request(DISCORD_WEBHOOK_URL, data=json.dumps(payload).encode('utf-8'), headers={'Content-Type': 'application/json'})
-    
-    # REMOVED try/except: If the webhook fails, we WANT the script to crash 
-    # and give a red X so we know the URL is wrong.
-    urllib.request.urlopen(req)
+
+    discord_request(payload)
 
 # --- TEST FUNCTION ---
 def test_discord_connection():
-    print("🚀 Sending test message to Discord...")
-    payload = {"content": "✅ **Connection Successful!** Your GitHub Automation is correctly linked to this Discord channel."}
-    req = urllib.request.Request(DISCORD_WEBHOOK_URL, data=json.dumps(payload).encode('utf-8'), headers={'Content-Type': 'application/json'})
-    urllib.request.urlopen(req)
-    print("✅ Test message sent! Check Discord.")
+    print("🚀 Testing Discord connection...")
+
+    payload = {
+        "content": "✅ Connection Successful! Your GitHub Automation is working."
+    }
+
+    discord_request(payload)
+
+    print("✅ Discord connection successful!")
+    
+def discord_request(payload):
+    if not DISCORD_WEBHOOK_URL:
+        raise ValueError("DISCORD_WEBHOOK_URL secret is missing!")
+
+    if not DISCORD_WEBHOOK_URL.startswith(
+        "https://discord.com/api/webhooks/"
+    ):
+        raise ValueError("Discord webhook URL format looks incorrect!")
+
+    req = urllib.request.Request(
+        DISCORD_WEBHOOK_URL,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST"
+    )
+
+    try:
+        with urllib.request.urlopen(req, timeout=20) as response:
+            print(f"Discord response: HTTP {response.status}")
+
+    except urllib.error.HTTPError as e:
+        print(f"❌ Discord HTTP Error: {e.code}")
+        print(f"Discord response: {e.read().decode('utf-8', errors='replace')}")
+        raise
+
+    except urllib.error.URLError as e:
+        print(f"❌ Connection error: {e.reason}")
+        raise
 
 def check_reddit_rss():
     print("\n--- Checking Reddit ---")
