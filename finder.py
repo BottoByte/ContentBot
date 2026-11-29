@@ -35,14 +35,20 @@ REDDIT_KEYWORDS = [
 
 # ---------------- DISCORD ----------------
 
+
 def discord_request(payload):
     if not DISCORD_WEBHOOK_URL:
         raise ValueError("DISCORD_WEBHOOK_URL is missing!")
 
+    headers = {
+        "Content-Type": "application/json",
+        "User-Agent": "DiscordBot (https://github.com/YOUR_USERNAME/YOUR_REPOSITORY, 1.0)"
+    }
+
     req = urllib.request.Request(
         DISCORD_WEBHOOK_URL,
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
+        headers=headers,
         method="POST"
     )
 
@@ -51,13 +57,17 @@ def discord_request(payload):
             print(f"✅ Discord HTTP Status: {response.status}")
 
     except urllib.error.HTTPError as e:
+        error_body = e.read().decode("utf-8", errors="replace")
+
         print(f"❌ Discord HTTP Error: {e.code}")
-        print(e.read().decode("utf-8", errors="replace"))
+        print(f"Response: {error_body[:2000]}")
+
         raise
 
     except urllib.error.URLError as e:
-        print(f"❌ Discord Connection Error: {e.reason}")
+        print(f"❌ Discord connection error: {e.reason}")
         raise
+
 
 
 def test_discord_connection():
