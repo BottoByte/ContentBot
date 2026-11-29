@@ -7,6 +7,7 @@ import os
 import uuid
 import urllib.error
 import urllib.request
+from common import _find_sets
 
 # ---------------------------------------------------------------------------
 # Configuration
@@ -132,6 +133,9 @@ def test_discord_connection(config) -> bool:
     if not configured:
         print("❌ No webhooks configured at all.")
         return False
+    
+    for bad in _find_sets(payload):
+        print(f"🐛 set found in payload: {bad}")
     
     failures = 0
     for name in configured:
