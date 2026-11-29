@@ -69,18 +69,18 @@ def _fetch_listing(sub: str, sort: str, window: str, token: str,
         return json.loads(resp.read())
 
 
-def _is_relevant_post(post: dict, config) -> tuple[bool, str]:
-    """Returns (keep, reason_if_dropped)."""
+def _is_relevant_post(post: dict, config) -> tuple[bool, str, str]:
+    """Returns (keep, reason_if_dropped, bucket_key_for_logging)."""
     if post.get("stickied"):
-        return False, "stickied"
+        return False, "stickied post", "stickied"
     if post.get("over_18") and not config.REDDIT_ALLOW_NSFW:
-        return False, "nsfw"
+        return False, "nsfw", "nsfw"
     domain = (post.get("domain") or "").lower()
     if not post.get("is_video") and domain not in VIDEO_DOMAINS:
-        return False, f"not video ({domain or 'self'})"
+        return False, f"not video ({domain or 'self'})", "not video"
     if post.get("score", 0) < config.REDDIT_MIN_SCORE:
-        return False, f"score {post.get('score', 0):,}"
-    return True, ""
+        return False, f"score {post.get('score', 0):,}", "score"
+    return True, "", ""
 
 
 def check_reddit(results, warnings, config):
@@ -162,10 +162,9 @@ def check_reddit(results, warnings, config):
                 dropped["dup"] += 1
                 continue
 
-            keep, reason = _is_relevant_post(post, config)
+            keep, reason, bucket = _is_relevant_post(post, config)
             if not keep:
-                key = next(k for k in dropped if reason.startswith(k))
-                dropped[key] += 1
+                dropped[bucket] += 1
                 if config.DEBUG:
                     print(f"⏭  {reason}: {title[:60]}")
                 continue

@@ -50,7 +50,16 @@ LANGUAGE_MODE      = str(_resolve("LANGUAGE_MODE", "lenient")).lower()
 REGION             = _resolve("REGION", "")
 REQUIRE_LIKE_COUNT = _bool("REQUIRE_LIKE_COUNT", False)
 
-REDDIT_SUBREDDITS  = _list("REDDIT_SUBREDDITS", ["YoutubeShorts", "TikTokCringe", "Shorts"])
+REDDIT_SUBREDDITS = _list("REDDIT_SUBREDDITS", [
+    # tech / AI
+    "technology", "artificial", "ChatGPT", "singularity",
+    # finance
+    "personalfinance", "investing", "financialindependence",
+    # motivation / stoic
+    "stoicism", "GetMotivated", "DecidingToBeBetter",
+    # excel / productivity
+    "excel", "productivity",
+])
 REDDIT_KEYWORDS    = _list("REDDIT_KEYWORDS", [
     "artificial intelligence", "ai tools", "chatgpt", "gemini",
     "personal finance", "budget", "investing", "saving money",
