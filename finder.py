@@ -63,6 +63,10 @@ def send_feed_digest(results, warnings=None):
         f"Filters: min views {MIN_VIEWS:,} · min like ratio {MIN_LIKE_RATIO:.0%}",
     ]
     
+    hidden = sum(1 for r in results if "Likes: hidden" in r["metrics"])
+    if hidden:
+        lines.append(f"ℹ️ {hidden} of {len(results)} passed on views only (likes hidden).")
+    
     if warnings:
         lines.append(f"\n⚠️ {len(warnings)} warning(s):")
         lines.extend(f"• {w}" for w in warnings[:10])

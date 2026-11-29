@@ -29,4 +29,4 @@ MAX_SHORT_SECONDS = _int("MAX_SHORT_SECONDS", 180)
 DAYS_LOOKBACK    = _int("DAYS_LOOKBACK", 7)
 NICHES           = _list("NICHES", ["gaming", "tech", "finance"])
 
-ALLOW_HIDDEN_LIKES = _bool("ALLOW_HIDDEN_LIKES", False)
+REQUIRE_LIKE_COUNT = _bool("REQUIRE_LIKE_COUNT", False)

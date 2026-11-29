@@ -109,12 +109,12 @@ def check_youtube_shorts(results, warnings, config):
                 likes = int(stats["likeCount"])
                 like_ratio = likes / views if views else 0.0
                 metrics = f"Views: {views:,} | Likes: {likes:,} | Ratio: {like_ratio:.2%}"
-            elif config.ALLOW_HIDDEN_LIKES:
+            elif config.REQUIRE_LIKE_COUNT:
+                if config.DEBUG: print(f"⚠️ Like count required but unavailable: {title}")
+                continue
+            else:
                 like_ratio = None
                 metrics = f"Views: {views:,} | Likes: hidden"
-            else:
-                if config.DEBUG: print(f"⚠️ Like count unavailable: {title}")
-                continue
             
             views_ok = views >= config.MIN_VIEWS
             engagement_ok = like_ratio is None or like_ratio >= config.MIN_LIKE_RATIO

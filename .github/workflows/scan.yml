@@ -21,8 +21,8 @@ on:
         description: "Days to look back"
         required: false
         default: ""
-      allow_hidden_likes:
-        description: "Include videos with hidden like counts (1/0)"
+      require_like_count:
+        description: "Require videos with like counts (1/0)"
         required: false
         default: ""
       debug:
@@ -69,6 +69,6 @@ jobs:
           MIN_VIEWS:          ${{ inputs.min_views          || vars.MIN_VIEWS          || '100000' }}
           MIN_LIKE_RATIO:     ${{ inputs.min_like_ratio     || vars.MIN_LIKE_RATIO     || '0.05'   }}
           DAYS_LOOKBACK:      ${{ inputs.days_lookback      || vars.DAYS_LOOKBACK      || '7'      }}
-          ALLOW_HIDDEN_LIKES: ${{ inputs.allow_hidden_likes || vars.ALLOW_HIDDEN_LIKES || '0'      }}
+          REQUIRE_LIKE_COUNT: ${{ inputs.require_like_count || vars.REQUIRE_LIKE_COUNT || '0'      }}
           DEBUG:              ${{ inputs.debug              || vars.DEBUG              || '0'      }}
         run: python finder.py
