@@ -1,18 +1,18 @@
 name: Viral Video Scanner
 on:
   schedule:
-    - cron: '0 */6 * * *' # Runs every 6 hours (4 times a day = ~120 mins/month)
+    - cron: "0 */6 * * *" # Runs every 6 hours
   workflow_dispatch: # Allows manual triggering
 jobs:
   scan:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4 # Updated from v3
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5 # Updated from v4
         with:
-          python-version: '3.10'
+          python-version: "3.11"
       - name: Install dependencies
         run: pip install -r requirements.txt
       - name: Run scanner
