@@ -44,7 +44,7 @@ def send_feed_digest(results, warnings=None):
         )
         if warnings:
             body += f"\n\n⚠️ {len(warnings)} warning(s):\n" + "\n".join(f"• {w}" for w in warnings[:10])
-        discord_request({"content": body})
+        discord_request(config, {"content": body})
         return
 
     print(f"\n📤 Sending {len(results)} feeds as JSON...")
@@ -70,7 +70,7 @@ def send_feed_digest(results, warnings=None):
             lines.append(f"…and {len(warnings) - 10} more")
     lines.append(f"\n📎 Full data attached as `{filename}`.")
 
-    discord_send_file({"content": "\n".join(lines)}, filename, digest)
+    discord_send_file(config, {"content": "\n".join(lines)}, filename, digest)
     print("✅ Feed digest sent successfully!")
 
 

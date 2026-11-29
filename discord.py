@@ -111,11 +111,12 @@ def discord_request(config,
     if failures:
         print(f"⚠️  Delivered to {len(urls) - len(failures)}/{len(urls)}; failed: {failures}")
         
-def discord_send_file(payload: dict, filename: str, data,
-                      target: str | None = None) -> None:
+def discord_send_file(  config,
+                        payload: dict, filename: str, data,
+                        target: str | None = None) -> None:
     """Attach `data` (JSON-serialized) as `filename`, with `payload` as the message body."""
     file_bytes = json.dumps(data, indent=2, default=str).encode("utf-8")
-    discord_request(payload, target=target, file_bytes=file_bytes, filename=filename)
+    discord_request(config, payload, target=target, file_bytes=file_bytes, filename=filename)
 
 def test_discord_connection(config) -> bool:
     """Smoke-test every configured webhook independently. Returns True on all-OK."""
