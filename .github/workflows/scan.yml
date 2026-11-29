@@ -9,6 +9,22 @@ on:
         description: "Comma-separated niches (blank = repo default)"
         required: false
         default: ""
+      duration_types:
+        description: "Comma-separated: short, medium, long, any (blank = repo default)"
+        required: false
+        default: ""
+      language:
+        description: "ISO 639-1 language code for relevanceLanguage + filtering (e.g. en)"
+        required: false
+        default: ""
+      language_mode:
+        description: "bias | lenient | strict"
+        required: false
+        default: ""
+      region:
+        description: "Region code (e.g. US) — blank = no region bias"
+        required: false
+        default: ""
       min_views:
         description: "Minimum view count"
         required: false
@@ -22,7 +38,7 @@ on:
         required: false
         default: ""
       require_like_count:
-        description: "Require videos with like counts (1/0)"
+        description: "Drop videos whose like count is hidden (1/0)"
         required: false
         default: ""
       debug:
@@ -59,16 +75,20 @@ jobs:
 
       - name: Run scanner
         env:
-           # --- credentials (secrets) ---
+          # --- credentials (secrets) ---
           DISCORD_WEBHOOK_REDDIT:  ${{ secrets.DISCORD_WEBHOOK_REDDIT }}
           DISCORD_WEBHOOK_YOUTUBE: ${{ secrets.DISCORD_WEBHOOK_YOUTUBE }}
           YOUTUBE_API_KEY:         ${{ secrets.YOUTUBE_API_KEY }}
 
-           # --- tunables: input → repo variable → code default ---
+          # --- tunables: input → repo variable → code default ---
           NICHES:             ${{ inputs.niches             || vars.NICHES }}
-          MIN_VIEWS:          ${{ inputs.min_views          || vars.MIN_VIEWS          || '100000' }}
-          MIN_LIKE_RATIO:     ${{ inputs.min_like_ratio     || vars.MIN_LIKE_RATIO     || '0.05'   }}
-          DAYS_LOOKBACK:      ${{ inputs.days_lookback      || vars.DAYS_LOOKBACK      || '7'      }}
-          REQUIRE_LIKE_COUNT: ${{ inputs.require_like_count || vars.REQUIRE_LIKE_COUNT || '0'      }}
-          DEBUG:              ${{ inputs.debug              || vars.DEBUG              || '0'      }}
+          DURATION_TYPES:     ${{ inputs.duration_types     || vars.DURATION_TYPES     || 'short'   }}
+          LANGUAGE:           ${{ inputs.language           || vars.LANGUAGE           || 'en'      }}
+          LANGUAGE_MODE:      ${{ inputs.language_mode      || vars.LANGUAGE_MODE      || 'lenient' }}
+          REGION:             ${{ inputs.region             || vars.REGION             || ''        }}
+          MIN_VIEWS:          ${{ inputs.min_views          || vars.MIN_VIEWS          || '100000'  }}
+          MIN_LIKE_RATIO:     ${{ inputs.min_like_ratio     || vars.MIN_LIKE_RATIO     || '0.05'    }}
+          DAYS_LOOKBACK:      ${{ inputs.days_lookback      || vars.DAYS_LOOKBACK      || '7'       }}
+          REQUIRE_LIKE_COUNT: ${{ inputs.require_like_count || vars.REQUIRE_LIKE_COUNT || '0'       }}
+          DEBUG:              ${{ inputs.debug              || vars.DEBUG              || '0'       }}
         run: python finder.py

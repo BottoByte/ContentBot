@@ -9,7 +9,7 @@ import feedparser
 from datetime import datetime, timedelta, timezone
 from common import get_json, add_result
 from discord import discord_request, discord_send_file, test_discord_connection
-from youtube import check_youtube_shorts
+from youtube import check_youtube
 
 # ---------------- CONFIGURATION ----------------
 
@@ -173,7 +173,7 @@ if __name__ == "__main__":
     
     test_discord_connection(config)
 
-    check_youtube_shorts(results, warnings, config)
+    check_youtube(results, warnings, config)
     #check_reddit_rss(results)
 
 
