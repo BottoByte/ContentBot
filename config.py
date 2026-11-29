@@ -26,6 +26,9 @@ def _list(name, default):
 
 # Credentials
 YOUTUBE_API_KEY = os.getenv("YOUTUBE_API_KEY", "").strip()
+REDDIT_CLIENT_ID     = os.getenv("REDDIT_CLIENT_ID", "").strip()
+REDDIT_CLIENT_SECRET = os.getenv("REDDIT_CLIENT_SECRET", "").strip()
+REDDIT_USER_AGENT = os.getenv("REDDIT_USER_AGENT", "").strip()
 DISCORD_WEBHOOKS = {
     "reddit":  os.getenv("DISCORD_WEBHOOK_REDDIT"),
     "youtube": os.getenv("DISCORD_WEBHOOK_YOUTUBE"),
@@ -54,5 +57,8 @@ REDDIT_KEYWORDS    = _list("REDDIT_KEYWORDS", [
     "stoic", "discipline", "motivation",
     "excel", "spreadsheet", "excel formula",
 ])
-REDDIT_TIME_WINDOW = _resolve("REDDIT_TIME_WINDOW", "week")
-REDDIT_LIMIT       = _int("REDDIT_LIMIT", 25)
+REDDIT_SORT         = _resolve("REDDIT_SORT", "top")      # hot / new / top / rising
+REDDIT_TIME_WINDOW  = _resolve("REDDIT_TIME_WINDOW", "week")
+REDDIT_LIMIT        = _int("REDDIT_LIMIT", 100)
+REDDIT_MIN_SCORE    = _int("REDDIT_MIN_SCORE", 5000)
+REDDIT_ALLOW_NSFW   = _bool("REDDIT_ALLOW_NSFW", False)
