@@ -1,5 +1,5 @@
 
-import os
+import os, uuid
 import re
 import json
 import urllib.request
@@ -8,15 +8,12 @@ import urllib.error
 import feedparser
 
 from datetime import datetime, timedelta, timezone
+from discord import discord_request, discord_send_file
 
 # ---------------- CONFIGURATION ----------------
 
 DEBUG = False
 YOUTUBE_API_KEY = os.getenv("YOUTUBE_API_KEY")
-DISCORD_WEBHOOKS = {
-    "reddit": os.getenv("DISCORD_WEBHOOK_REDDIT"),   
-    "youtube": os.getenv("DISCORD_WEBHOOK_YOUTUBE"),   
-}
 USER_AGENT = "DiscordBot (https://github.com/YOUR_USERNAME/YOUR_REPOSITORY, 1.0)"
 
 NICHES = [
@@ -37,100 +34,7 @@ REDDIT_KEYWORDS = [
     "stoic", "discipline", "motivation",
     "excel", "spreadsheet", "excel formula"
 ]
-
-# ---------------- DISCORD ----------------
-
-def _post_to_webhook(url: str, payload: dict, timeout: int = 30) -> None:
-    """POST a payload to a single Discord webhook URL."""
     
-    headers = {
-        "Content-Type": "application/json",
-        "User-Agent": USER_AGENT,
-    }
-
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers=headers,
-        method="POST"
-    )
-    
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as response:
-            print(f"✅ Discord HTTP Status: {response.status}")
-    except urllib.error.HTTPError as e:
-        error_body = e.read().decode("utf-8", errors="replace")
-
-        print(f"❌ Discord HTTP Error: {e.code}")
-        print(f"Response: {error_body[:2000]}")
-        raise
-    except urllib.error.URLError as e:
-        
-        print(f"❌ Discord connection error: {e.reason}")
-        raise
-    
-def discord_request(payload: dict, target: str | None = None) -> None:
-    """
-    Send `payload` to one or all configured Discord webhooks.
-
-    target: optional webhook name ("reddit" or "youtube").
-            If None, sends to every configured webhook.
-    """
-    
-    if target is not None:
-        if target not in DISCORD_WEBHOOKS:
-            raise ValueError(f"Unknown webhook target: {target!r}")
-        urls = [(target, DISCORD_WEBHOOKS[target])]
-    else:
-        urls = list(DISCORD_WEBHOOKS.items())
-    
-    configured = [(name, url) for name, url in urls if url]
-    if not configured:
-        raise ValueError(
-            "No Discord Webhooks URLs configured. "
-            "Set DISCORD_WEBHOOK_REDDIT and/or DISCORD_WEBHOOK_YOUTUBE."
-        )
-        
-    for name, url in configured:
-        print(f"→ Sending to {name} webhook...")
-        _post_to_webhook(url, payload)
-        
-def discord_send_file(payload: dict, filename: str, data, target=None) -> None:
-    """Attach `data` (JSON-serialized) as `filename`, with `payload` as the message body."""
-    file_bytes = json.dumps(data, indent=2, default=str).encode("utf-8")
-    discord_request(payload, target=target, file_bytes=file_bytes, filename=filename)
-
-def test_discord_connection():
-    print("\n🚀 Testing Discord connection...")
-
-    payload = {"content", "✅ Feed Finder is connected and running!"}
-    
-    configured = [name for name, url in DISCORD_WEBHOOKS.items() if url]
-    missing    = [name for name, url in DISCORD_WEBHOOKS.items() if not url]
-    
-    if missing:
-        print(f"⚠️  Skipping (env var not set): {', '.join(missing)}")
-        
-    if not configured:
-        print("❌ No webhooks configured at all.")
-        return False
-    
-    failures = 0
-    for name in configured:
-        try:
-            print(f"→ Testing {name}...")
-            discord_request(payload, target=name)
-        except Exception as e:
-            failures += 1
-            print(f"❌ {name} failed: {e}")
-            
-    if failures:
-        print(f"\n⚠️  {failures}/{len(configured)} webhook(s) failed.")
-        return False
-    
-    print(f"\n✅ All {len(configured)} webhook(s) OK.")
-    return True
-
 def send_feed_digest(results, warnings=None):
     warnings = warnings or []
     
@@ -143,7 +47,6 @@ def send_feed_digest(results, warnings=None):
         )
         if warnings:
             body += f"\n\n⚠️ {len(warnings)} warning(s):\n" + "\n".join(f"• {w}" for w in warnings[:10])
-            
         discord_request({"content": body})
         return
 
