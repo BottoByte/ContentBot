@@ -1,4 +1,5 @@
 import re
+import time
 import urllib.error
 import urllib.request
 
@@ -10,10 +11,7 @@ from common import add_result
 _AI_WORD = re.compile(r"\bai\b")
 
 # Reddit rejects generic UAs; include a contact URL so it looks like a real client.
-REDDIT_UA = (
-    "FeedFinder/1.0 (RSS reader; "
-    "+https://github.com/YOUR_USERNAME/YOUR_REPOSITORY)"
-)
+REDDIT_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
 
 VALID_WINDOWS = {"hour", "day", "week", "month", "year", "all"}
 
@@ -25,10 +23,17 @@ def _matches_keyword(text: str, keywords: list[str]) -> bool:
     return bool(_AI_WORD.search(lowered))
 
 
-def _fetch_rss(url: str, timeout: int = 25) -> tuple[bytes, int]:
+def _fetch_rss(url: str, timeout=25, retries=1) -> tuple[bytes, int]:
     req = urllib.request.Request(url, headers={"User-Agent": REDDIT_UA})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.read(), resp.status
+    for attempt in range(retries + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return resp.read(), resp.status
+        except urllib.error.HTTPError as e:
+            if e.code == 429 and attempt < retries:
+                time.sleep(5)
+                continue
+            raise
 
 
 def check_reddit(results, warnings, config):
