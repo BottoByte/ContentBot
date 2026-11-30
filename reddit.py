@@ -24,6 +24,8 @@ VIDEO_DOMAINS = {"youtube.com", "youtu.be", "m.youtube.com", "v.redd.it"}
 
 
 def _matches_keyword(text: str, keywords: list[str]) -> bool:
+    if not keywords:
+        return True
     lowered = text.lower()
     if any(k in lowered for k in keywords):
         return True
@@ -49,28 +51,25 @@ def _get_oauth_token(client_id: str, client_secret: str) -> tuple[str, float]:
     return data["access_token"], time.time() + data.get("expires_in", 3600) - 60
 
 
-def _fetch_listing(sub: str, sort: str, window: str, token: str,
+def _fetch_listing(sub: str | None, sort: str, window: str, token: str,
                    limit: int = 100) -> dict:
     params = {"limit": str(limit), "raw_json": "1"}
     if sort == "top":
         params["t"] = window
-    url = (
-        f"https://oauth.reddit.com/r/{sub}/{sort}?"
-        + urllib.parse.urlencode(params)
-    )
+    path = f"/r/{sub}/{sort}" if sub else f"/r/popular/{sort}"
+    url = f"https://oauth.reddit.com{path}?" + urllib.parse.urlencode(params)
     req = urllib.request.Request(url, headers={
         "Authorization": f"Bearer {token}",
         "User-Agent": REDDIT_UA,
     })
     with urllib.request.urlopen(req, timeout=20) as resp:
-        # Log remaining quota — cheap observability.
         remaining = resp.headers.get("X-Ratelimit-Remaining", "?")
         print(f"   quota remaining: {remaining}")
         return json.loads(resp.read())
 
 
 def _is_relevant_post(post: dict, config) -> tuple[bool, str, str]:
-    """Returns (keep, reason_if_dropped, bucket_key_for_logging)."""
+    """Returns (keep, reason, bucket_key)."""
     if post.get("stickied"):
         return False, "stickied post", "stickied"
     if post.get("over_18") and not config.REDDIT_ALLOW_NSFW:
@@ -80,6 +79,8 @@ def _is_relevant_post(post: dict, config) -> tuple[bool, str, str]:
         return False, f"not video ({domain or 'self'})", "not video"
     if post.get("score", 0) < config.REDDIT_MIN_SCORE:
         return False, f"score {post.get('score', 0):,}", "score"
+    if post.get("num_comments", 0) < config.REDDIT_MIN_COMMENTS:
+        return False, f"comments {post.get('num_comments', 0):,}", "comments"
     return True, "", ""
 
 
@@ -111,31 +112,34 @@ def check_reddit(results, warnings, config):
         print(f"⚠️  Invalid REDDIT_TIME_WINDOW={window!r}; using 'week'.")
         window = "week"
 
+    # Empty list → fetch /r/popular once.
+    subs_to_fetch = config.REDDIT_SUBREDDITS or [None]
+    
     seen_links = {r["url"] for r in results}
     total_matched = 0
 
-    for sub in config.REDDIT_SUBREDDITS:
-        print(f"\nFetching r/{sub} ({sort}"
+    for sub in subs_to_fetch:
+        label = f"r/{sub}" if sub else "r/popular"
+        
+        print(f"\nFetching {label} ({sort}"
               + (f", t={window}" if sort == "top" else "") + ")...")
 
         try:
-            data = _fetch_listing(sub, sort, window, token,
-                                  limit=config.REDDIT_LIMIT)
+            data = _fetch_listing(sub, sort, window, token, limit=config.REDDIT_LIMIT)
         except urllib.error.HTTPError as e:
             if e.code == 404:
-                print(f"❌ r/{sub}: 404 — check exact casing")
-                warnings.append(f"Reddit r/{sub}: 404 (casing?)")
+                print(f"❌ {label}: 404 — check exact casing")
+                warnings.append(f"Reddit {label}: 404 (casing?)")
             elif e.code == 403:
-                print(f"❌ r/{sub}: 403 — OAuth may be misconfigured, "
-                      f"or sub is private/banned")
-                warnings.append(f"Reddit r/{sub}: 403")
+                print(f"❌ {label}: 403 — private/banned sub, or app misconfigured")
+                warnings.append(f"Reddit {label}: 403")
             else:
-                print(f"❌ r/{sub}: HTTP {e.code}")
-                warnings.append(f"Reddit r/{sub} HTTP {e.code}")
+                print(f"❌ {label}: HTTP {e.code}")
+                warnings.append(f"Reddit {label} HTTP {e.code}")
             continue
         except Exception as e:
-            print(f"❌ r/{sub}: {e}")
-            warnings.append(f"Reddit r/{sub} failed: {e}")
+            print(f"❌ {label}: {e}")
+            warnings.append(f"Reddit {label} failed: {e}")
             continue
 
         children = data.get("data", {}).get("children", [])
@@ -144,8 +148,9 @@ def check_reddit(results, warnings, config):
             continue
 
         matched = 0
-        dropped = {"stickied": 0, "nsfw": 0, "not video": 0, "score": 0,
-                   "no keyword": 0, "dup": 0}
+        dropped = {"stickied": 0, "nsfw": 0, "not video": 0,
+                   "score": 0, "comments": 0, "no keyword": 0, "dup": 0}
+
 
         for child in children:
             post = child.get("data", {})
@@ -176,25 +181,23 @@ def check_reddit(results, warnings, config):
                     print(f"⏭  No keyword: {title[:60]}")
                 continue
 
+            actual_sub = post.get("subreddit") or (sub or "popular")
             score = post.get("score", 0)
             ratio = post.get("upvote_ratio")
             comments = post.get("num_comments", 0)
             ratio_str = f"{ratio:.0%}" if isinstance(ratio, (int, float)) else "?"
             domain = post.get("domain") or "reddit"
-
-            metrics = (
-                f"↑ {score:,} ({ratio_str}) · "
-                f"💬 {comments:,} · {domain}"
-            )
+            
+            metrics = f"↑ {score:,} ({ratio_str}) · 💬 {comments:,} · {domain}"
 
             if config.DEBUG:
-                print(f"✅ {title[:70]}\n   {metrics}")
+                print(f"✅ [{actual_sub}] {title[:60]}\n   {metrics}")
 
-            add_result(results, title, link, f"Reddit r/{sub}", metrics)
+            add_result(results, title, link, f"Reddit r/{actual_sub}", metrics)
             seen_links.add(link)
             matched += 1
 
-        print(f"→ {matched} match(es) from r/{sub}")
+        print(f"→ {matched} match(es) from {label}")
         if config.DEBUG and any(dropped.values()):
             print(f"   dropped: {dropped}")
         total_matched += matched

@@ -1,0 +1,52 @@
+name: Reddit Scanner
+
+on:
+  schedule:
+    - cron: "0 */2 * * *"       # every 2h — Reddit's quota is effectively free
+  workflow_dispatch:
+    inputs:
+      subreddits:
+        description: "Comma-separated subs (blank = r/popular)"
+        default: ""
+      sort:
+        description: "hot | new | top | rising (blank = repo default)"
+        default: ""
+      time_window:
+        description: "day | week | month (only used when sort=top)"
+        default: ""
+      min_score:
+        description: "Minimum post score"
+        default: ""
+      min_comments:
+        description: "Minimum comment count"
+        default: ""
+      keywords:
+        description: "Comma-separated keywords (blank = no filter)"
+        default: ""
+      allow_nsfw:
+        description: "1 = include NSFW posts"
+        default: ""
+      debug:
+        description: "1 = verbose logging"
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Run Reddit scanner
+        env:
+          DISCORD_WEBHOOK_REDDIT: ${{ secrets.DISCORD_WEBHOOK_REDDIT }}
+          REDDIT_CLIENT_ID:       ${{ secrets.REDDIT_CLIENT_ID }}
+          REDDIT_CLIENT_SECRET:   ${{ secrets.REDDIT_CLIENT_SECRET }}
+          INPUTS_JSON:            ${{ toJSON(inputs) }}
+          VARS_JSON:              ${{ toJSON(vars) }}
+        run: python reddit_scan.py

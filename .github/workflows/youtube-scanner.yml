@@ -1,0 +1,48 @@
+name: YouTube Scanner
+
+on:
+  schedule:
+    - cron: "0 */4 * * *"       # every 4h (was 6h)
+  workflow_dispatch:
+    inputs:
+      niches:
+        description: "Comma-separated niches (blank = repo default)"
+        default: ""
+      duration_types:
+        description: "short,medium,long,any (blank = repo default)"
+        default: ""
+      language_mode:
+        description: "bias | lenient | strict"
+        default: ""
+      min_views:
+        description: "Minimum view count"
+        default: ""
+      min_like_ratio:
+        description: "Minimum like ratio 0–1"
+        default: ""
+      require_like_count:
+        description: "1 = drop videos with hidden likes"
+        default: ""
+      debug:
+        description: "1 = verbose logging"
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Run YouTube scanner
+        env:
+          DISCORD_WEBHOOK_YOUTUBE: ${{ secrets.DISCORD_WEBHOOK_YOUTUBE }}
+          YOUTUBE_API_KEY:         ${{ secrets.YOUTUBE_API_KEY }}
+          INPUTS_JSON:             ${{ toJSON(inputs) }}
+          VARS_JSON:               ${{ toJSON(vars) }}
+        run: python youtube_scan.py

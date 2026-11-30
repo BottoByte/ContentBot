@@ -26,15 +26,12 @@ def _list(name, default):
 
 # Credentials
 YOUTUBE_API_KEY = os.getenv("YOUTUBE_API_KEY", "").strip()
-REDDIT_CLIENT_ID     = os.getenv("REDDIT_CLIENT_ID", "").strip()
-REDDIT_CLIENT_SECRET = os.getenv("REDDIT_CLIENT_SECRET", "").strip()
-REDDIT_USER_AGENT = os.getenv("REDDIT_USER_AGENT", "").strip()
 DISCORD_WEBHOOKS = {
     "reddit":  os.getenv("DISCORD_WEBHOOK_REDDIT"),
     "youtube": os.getenv("DISCORD_WEBHOOK_YOUTUBE"),
 }
 
-# Tunables
+# --- YouTube ---
 DEBUG              = _bool("DEBUG", False)
 MIN_VIEWS          = _int("MIN_VIEWS", 100_000)
 MIN_LIKE_RATIO     = _float("MIN_LIKE_RATIO", 0.05)
@@ -50,24 +47,16 @@ LANGUAGE_MODE      = str(_resolve("LANGUAGE_MODE", "lenient")).lower()
 REGION             = _resolve("REGION", "")
 REQUIRE_LIKE_COUNT = _bool("REQUIRE_LIKE_COUNT", False)
 
-REDDIT_SUBREDDITS = _list("REDDIT_SUBREDDITS", [
-    # tech / AI
-    "technology", "artificial", "ChatGPT", "singularity",
-    # finance
-    "personalfinance", "investing", "financialindependence",
-    # motivation / stoic
-    "stoicism", "GetMotivated", "DecidingToBeBetter",
-    # excel / productivity
-    "excel", "productivity",
-])
-REDDIT_KEYWORDS    = _list("REDDIT_KEYWORDS", [
-    "artificial intelligence", "ai tools", "chatgpt", "gemini",
-    "personal finance", "budget", "investing", "saving money",
-    "stoic", "discipline", "motivation",
-    "excel", "spreadsheet", "excel formula",
-])
-REDDIT_SORT         = _resolve("REDDIT_SORT", "top")      # hot / new / top / rising
-REDDIT_TIME_WINDOW  = _resolve("REDDIT_TIME_WINDOW", "week")
-REDDIT_LIMIT        = _int("REDDIT_LIMIT", 100)
-REDDIT_MIN_SCORE    = _int("REDDIT_MIN_SCORE", 200)
-REDDIT_ALLOW_NSFW   = _bool("REDDIT_ALLOW_NSFW", False)
+# --- Reddit ---
+REDDIT_CLIENT_ID     = os.getenv("REDDIT_CLIENT_ID", "").strip()
+REDDIT_CLIENT_SECRET = os.getenv("REDDIT_CLIENT_SECRET", "").strip()
+REDDIT_USER_AGENT    = os.getenv("REDDIT_USER_AGENT", "").strip()
+
+REDDIT_SUBREDDITS    = _list("REDDIT_SUBREDDITS", [])          # empty → popular
+REDDIT_KEYWORDS      = _list("REDDIT_KEYWORDS", [])            # empty → no keyword filter
+REDDIT_SORT          = _resolve("REDDIT_SORT", "hot")
+REDDIT_TIME_WINDOW   = _resolve("REDDIT_TIME_WINDOW", "day")   # only for sort=top
+REDDIT_LIMIT         = _int("REDDIT_LIMIT", 100)
+REDDIT_MIN_SCORE     = _int("REDDIT_MIN_SCORE", 200)          # tuned for popular
+REDDIT_MIN_COMMENTS  = _int("REDDIT_MIN_COMMENTS", 0)
+REDDIT_ALLOW_NSFW    = _bool("REDDIT_ALLOW_NSFW", False)
