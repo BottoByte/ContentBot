@@ -1,0 +1,5 @@
+python-dotenv
+edge-tts
+requests
+google-generativeai
+moviepy==1.0.3
